@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/momentohq/terraform-provider-momento/compare/v0.10.0...v0.10.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **capacity_pool:** failing tests due to smallest available capacity ([eb28381](https://github.com/momentohq/terraform-provider-momento/commit/eb28381413d3623cae268dec5e2fc897d161739d))
+
 ## [0.10.0](https://github.com/momentohq/terraform-provider-momento/compare/v0.9.0...v0.10.0) (2026-10-21)
 
 
