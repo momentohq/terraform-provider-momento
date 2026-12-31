@@ -77,7 +77,7 @@ type CapacityPoolProvisioningModel struct {
 }
 
 type CloudWatchMetricsConfigModel struct {
-	CustomerIamRole types.String `tfsdk:"iam_role_arn"` // "iam_role_arn" to match object store Terraform
+	CustomerIamRole types.String `tfsdk:"iam_role_arn"` // "iam_role_arn" to match object store v1 Terraform
 	Region          types.String `tfsdk:"region"`
 }
 

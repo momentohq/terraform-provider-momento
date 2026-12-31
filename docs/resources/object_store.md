@@ -28,7 +28,7 @@ resource "momento_valkey_cluster" "example" {
   }
 }
 
-# Creates a Momento object store in us-west-2 region with all optional configs
+# Creates a Momento legacy object store in us-west-2 region with all optional configs
 # (s3_prefix, access_logging_config, metrics_config, and throttling_limits) specified.
 # Waits for the valkey cluster to be created first if creating both for the first time.
 resource "momento_object_store" "example" {

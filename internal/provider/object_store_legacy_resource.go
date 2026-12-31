@@ -22,34 +22,34 @@ import (
 
 // Ensure provider defined types fully satisfy framework interfaces.
 var (
-	_ resource.Resource               = &ObjectStoreResource{}
-	_ resource.ResourceWithConfigure  = &ObjectStoreResource{}
-	_ resource.ResourceWithModifyPlan = &ObjectStoreResource{}
+	_ resource.Resource               = &ObjectStoreLegacyResource{}
+	_ resource.ResourceWithConfigure  = &ObjectStoreLegacyResource{}
+	_ resource.ResourceWithModifyPlan = &ObjectStoreLegacyResource{}
 )
 
-func NewObjectStoreResource() resource.Resource {
-	return &ObjectStoreResource{}
+func NewObjectStoreLegacyResource() resource.Resource {
+	return &ObjectStoreLegacyResource{}
 }
 
-// ObjectStoreResource defines the resource implementation.
-type ObjectStoreResource struct {
+// ObjectStoreLegacyResource defines the resource implementation.
+type ObjectStoreLegacyResource struct {
 	httpClient    *http.Client
 	httpEndpoint  string
 	httpAuthToken string
 }
 
-type AccessLoggingConfig struct {
+type ObjectStoreLegacyAccessLoggingConfig struct {
 	Region       types.String `tfsdk:"region"`
 	IamRoleArn   types.String `tfsdk:"iam_role_arn"`
 	LogGroupName types.String `tfsdk:"log_group_name"`
 }
 
-type MetricsConfig struct {
+type ObjectStoreLegacyMetricsConfig struct {
 	Region     types.String `tfsdk:"region"`
 	IamRoleArn types.String `tfsdk:"iam_role_arn"`
 }
 
-type ThrottlingLimitsConfig struct {
+type ObjectStoreLegacyThrottlingLimitsConfig struct {
 	ReadOperationsPerSecond  types.Int64 `tfsdk:"read_operations_per_second"`
 	WriteOperationsPerSecond types.Int64 `tfsdk:"write_operations_per_second"`
 	ReadBytesPerSecond       types.Int64 `tfsdk:"read_bytes_per_second"`
@@ -63,26 +63,26 @@ var perRouterThrottlingLimitsAttrTypes = map[string]attr.Type{
 	"write_bytes_per_second":      types.Int64Type,
 }
 
-// ObjectStoreResourceModel describes the resource data model.
-type ObjectStoreResourceModel struct {
-	Id                        types.String            `tfsdk:"id"`
-	Name                      types.String            `tfsdk:"name"`
-	S3BucketName              types.String            `tfsdk:"s3_bucket_name"`
-	S3Prefix                  types.String            `tfsdk:"s3_prefix"`
-	S3IamRoleArn              types.String            `tfsdk:"s3_iam_role_arn"`
-	ValkeyClusterName         types.String            `tfsdk:"valkey_cluster_name"`
-	AccessLoggingConfig       *AccessLoggingConfig    `tfsdk:"access_logging_config"`
-	MetricsConfig             *MetricsConfig          `tfsdk:"metrics_config"`
-	ThrottlingLimits          *ThrottlingLimitsConfig `tfsdk:"throttling_limits"`
-	PerRouterThrottlingLimits types.Object            `tfsdk:"per_router_throttling_limits"`
-	RouterCount               types.Int64             `tfsdk:"router_count"`
+// ObjectStoreLegacyResourceModel describes the resource data model.
+type ObjectStoreLegacyResourceModel struct {
+	Id                        types.String                             `tfsdk:"id"`
+	Name                      types.String                             `tfsdk:"name"`
+	S3BucketName              types.String                             `tfsdk:"s3_bucket_name"`
+	S3Prefix                  types.String                             `tfsdk:"s3_prefix"`
+	S3IamRoleArn              types.String                             `tfsdk:"s3_iam_role_arn"`
+	ValkeyClusterName         types.String                             `tfsdk:"valkey_cluster_name"`
+	AccessLoggingConfig       *ObjectStoreLegacyAccessLoggingConfig    `tfsdk:"access_logging_config"`
+	MetricsConfig             *ObjectStoreLegacyMetricsConfig          `tfsdk:"metrics_config"`
+	ThrottlingLimits          *ObjectStoreLegacyThrottlingLimitsConfig `tfsdk:"throttling_limits"`
+	PerRouterThrottlingLimits types.Object                             `tfsdk:"per_router_throttling_limits"`
+	RouterCount               types.Int64                              `tfsdk:"router_count"`
 }
 
-func (r *ObjectStoreResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+func (r *ObjectStoreLegacyResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_object_store"
 }
 
-func (r *ObjectStoreResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *ObjectStoreLegacyResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "An Object Store.",
 
@@ -219,7 +219,7 @@ func (r *ObjectStoreResource) Schema(ctx context.Context, req resource.SchemaReq
 	}
 }
 
-func (r *ObjectStoreResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+func (r *ObjectStoreLegacyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -241,36 +241,36 @@ func (r *ObjectStoreResource) Configure(ctx context.Context, req resource.Config
 	r.httpAuthToken = clients.httpAuthToken
 }
 
-type AttributeError struct {
+type ObjectStoreLegacyAttributeError struct {
 	AttributePath path.Path
 	Summary       string
 	Detail        string
 }
 
-func validateObjectStorePlan(plan *ObjectStoreResourceModel) *AttributeError {
+func validateObjectStoreLegacyPlan(plan *ObjectStoreLegacyResourceModel) *ObjectStoreLegacyAttributeError {
 	if plan.Name.IsNull() || plan.Name.IsUnknown() || plan.Name.ValueString() == "" {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("name"),
 			Summary:       "Missing required value",
 			Detail:        "The Object Store name is required.",
 		}
 	}
 	if plan.S3BucketName.IsNull() || plan.S3BucketName.IsUnknown() || plan.S3BucketName.ValueString() == "" {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("s3_bucket_name"),
 			Summary:       "Missing required value",
 			Detail:        "The S3 bucket name is required.",
 		}
 	}
 	if plan.S3IamRoleArn.IsNull() || plan.S3IamRoleArn.IsUnknown() || plan.S3IamRoleArn.ValueString() == "" || len(plan.S3IamRoleArn.ValueString()) < 20 || !strings.HasPrefix(plan.S3IamRoleArn.ValueString(), "arn:aws:") {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("s3_iam_role_arn"),
 			Summary:       "Missing required value",
 			Detail:        "The S3 IAM Role ARN is required.",
 		}
 	}
 	if plan.ValkeyClusterName.IsNull() || plan.ValkeyClusterName.IsUnknown() || plan.ValkeyClusterName.ValueString() == "" {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("valkey_cluster_name"),
 			Summary:       "Missing required value",
 			Detail:        "The Valkey Cluster name is required.",
@@ -278,21 +278,21 @@ func validateObjectStorePlan(plan *ObjectStoreResourceModel) *AttributeError {
 	}
 	if plan.AccessLoggingConfig != nil {
 		if plan.AccessLoggingConfig.LogGroupName.IsNull() || plan.AccessLoggingConfig.LogGroupName.IsUnknown() || plan.AccessLoggingConfig.LogGroupName.ValueString() == "" {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("access_logging_config").AtName("log_group_name"),
 				Summary:       "Missing required value",
 				Detail:        "The CloudWatch Log Group name is required when access logging config is set.",
 			}
 		}
 		if plan.AccessLoggingConfig.IamRoleArn.IsNull() || plan.AccessLoggingConfig.IamRoleArn.IsUnknown() || plan.AccessLoggingConfig.IamRoleArn.ValueString() == "" || len(plan.AccessLoggingConfig.IamRoleArn.ValueString()) < 20 || !strings.HasPrefix(plan.AccessLoggingConfig.IamRoleArn.ValueString(), "arn:aws:") {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("access_logging_config").AtName("iam_role_arn"),
 				Summary:       "Missing required value",
 				Detail:        "The IAM Role ARN is required when access logging config is set.",
 			}
 		}
 		if plan.AccessLoggingConfig.Region.IsNull() || plan.AccessLoggingConfig.Region.IsUnknown() || plan.AccessLoggingConfig.Region.ValueString() == "" {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("access_logging_config").AtName("region"),
 				Summary:       "Missing required value",
 				Detail:        "The AWS region is required when access logging config is set.",
@@ -301,14 +301,14 @@ func validateObjectStorePlan(plan *ObjectStoreResourceModel) *AttributeError {
 	}
 	if plan.MetricsConfig != nil {
 		if plan.MetricsConfig.IamRoleArn.IsNull() || plan.MetricsConfig.IamRoleArn.IsUnknown() || plan.MetricsConfig.IamRoleArn.ValueString() == "" || len(plan.MetricsConfig.IamRoleArn.ValueString()) < 20 || !strings.HasPrefix(plan.MetricsConfig.IamRoleArn.ValueString(), "arn:aws:") {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("metrics_config").AtName("iam_role_arn"),
 				Summary:       "Missing required value",
 				Detail:        "The IAM Role ARN is required when metrics config is set.",
 			}
 		}
 		if plan.MetricsConfig.Region.IsNull() || plan.MetricsConfig.Region.IsUnknown() || plan.MetricsConfig.Region.ValueString() == "" {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("metrics_config").AtName("region"),
 				Summary:       "Missing required value",
 				Detail:        "The AWS region is required when metrics config is set.",
@@ -317,28 +317,28 @@ func validateObjectStorePlan(plan *ObjectStoreResourceModel) *AttributeError {
 	}
 	if plan.ThrottlingLimits != nil {
 		if !plan.ThrottlingLimits.ReadOperationsPerSecond.IsNull() && plan.ThrottlingLimits.ReadOperationsPerSecond.ValueInt64() <= 0 {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("throttling_limits").AtName("read_operations_per_second"),
 				Summary:       "Invalid value",
 				Detail:        "Read operations per second must be a positive integer.",
 			}
 		}
 		if !plan.ThrottlingLimits.WriteOperationsPerSecond.IsNull() && plan.ThrottlingLimits.WriteOperationsPerSecond.ValueInt64() <= 0 {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("throttling_limits").AtName("write_operations_per_second"),
 				Summary:       "Invalid value",
 				Detail:        "Write operations per second must be a positive integer.",
 			}
 		}
 		if !plan.ThrottlingLimits.ReadBytesPerSecond.IsNull() && plan.ThrottlingLimits.ReadBytesPerSecond.ValueInt64() <= 0 {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("throttling_limits").AtName("read_bytes_per_second"),
 				Summary:       "Invalid value",
 				Detail:        "Read bytes per second must be a positive integer.",
 			}
 		}
 		if !plan.ThrottlingLimits.WriteBytesPerSecond.IsNull() && plan.ThrottlingLimits.WriteBytesPerSecond.ValueInt64() <= 0 {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("throttling_limits").AtName("write_bytes_per_second"),
 				Summary:       "Invalid value",
 				Detail:        "Write bytes per second must be a positive integer.",
@@ -352,14 +352,14 @@ func ceilDiv(a, b int64) int64 {
 	return (a + b - 1) / b
 }
 
-func computePerRouterLimits(ctx context.Context, aggregate *ThrottlingLimitsConfig, routerCount int64) (*ThrottlingLimitsConfig, types.Object, error) {
+func computePerRouterLimits(ctx context.Context, aggregate *ObjectStoreLegacyThrottlingLimitsConfig, routerCount int64) (*ObjectStoreLegacyThrottlingLimitsConfig, types.Object, error) {
 	if aggregate == nil {
 		return nil, types.ObjectNull(perRouterThrottlingLimitsAttrTypes), nil
 	}
 	if routerCount <= 0 {
 		return nil, types.ObjectNull(perRouterThrottlingLimitsAttrTypes), fmt.Errorf("invalid router count %d for configured throttling limits; expected at least 1 router", routerCount)
 	}
-	perRouter := ThrottlingLimitsConfig{
+	perRouter := ObjectStoreLegacyThrottlingLimitsConfig{
 		ReadOperationsPerSecond:  types.Int64Null(),
 		WriteOperationsPerSecond: types.Int64Null(),
 		ReadBytesPerSecond:       types.Int64Null(),
@@ -392,8 +392,8 @@ func computePerRouterLimits(ctx context.Context, aggregate *ThrottlingLimitsConf
 	return &perRouter, obj, nil
 }
 
-func marshalObjectStoreRequest(plan *ObjectStoreResourceModel, perRouterLimits *ThrottlingLimitsConfig) (*bytes.Buffer, error) {
-	requestData := ObjectStoreData{
+func marshalObjectStoreLegacyRequest(plan *ObjectStoreLegacyResourceModel, perRouterLimits *ObjectStoreLegacyThrottlingLimitsConfig) (*bytes.Buffer, error) {
+	requestData := ObjectStoreLegacyData{
 		Name: plan.Name.ValueString(),
 		StorageConfig: struct {
 			S3 struct {
@@ -425,8 +425,8 @@ func marshalObjectStoreRequest(plan *ObjectStoreResourceModel, perRouterLimits *
 		},
 	}
 	if plan.AccessLoggingConfig != nil {
-		requestData.AccessLoggingConfig = &ObjectStoreAccessLoggingConfig{
-			Cloudwatch: &ObjectStoreCloudwatchAccessLoggingConfig{
+		requestData.AccessLoggingConfig = &ObjectStoreLegacyAccessLoggingConfigData{
+			Cloudwatch: &ObjectStoreLegacyCloudwatchAccessLoggingConfigData{
 				LogGroupName: plan.AccessLoggingConfig.LogGroupName.ValueString(),
 				IamRoleArn:   plan.AccessLoggingConfig.IamRoleArn.ValueString(),
 				Region:       plan.AccessLoggingConfig.Region.ValueString(),
@@ -434,15 +434,15 @@ func marshalObjectStoreRequest(plan *ObjectStoreResourceModel, perRouterLimits *
 		}
 	}
 	if plan.MetricsConfig != nil {
-		requestData.MetricsConfig = &ObjectStoreMetricsConfig{
-			Cloudwatch: &ObjectStoreCloudwatchMetricsConfig{
+		requestData.MetricsConfig = &ObjectStoreLegacyMetricsConfigData{
+			Cloudwatch: &ObjectStoreLegacyCloudwatchMetricsConfigData{
 				IamRoleArn: plan.MetricsConfig.IamRoleArn.ValueString(),
 				Region:     plan.MetricsConfig.Region.ValueString(),
 			},
 		}
 	}
 	if perRouterLimits != nil {
-		limits := &ObjectStoreThrottlingLimits{}
+		limits := &ObjectStoreLegacyThrottlingLimitsData{}
 		if !perRouterLimits.ReadOperationsPerSecond.IsNull() && !perRouterLimits.ReadOperationsPerSecond.IsUnknown() {
 			v := perRouterLimits.ReadOperationsPerSecond.ValueInt64()
 			limits.ReadOperationsPerSecond = &v
@@ -472,7 +472,7 @@ func marshalObjectStoreRequest(plan *ObjectStoreResourceModel, perRouterLimits *
 	return requestBody, nil
 }
 
-func sendObjectStoreRequest(plan *ObjectStoreResourceModel, r *ObjectStoreResource, requestBody *bytes.Buffer) error {
+func sendObjectStoreLegacyRequest(plan *ObjectStoreLegacyResourceModel, r *ObjectStoreLegacyResource, requestBody *bytes.Buffer) error {
 	client := *r.httpClient
 	putUrl := fmt.Sprintf("%s/objectstore/%s", r.httpEndpoint, plan.Name.ValueString())
 	putRequest, err := http.NewRequest("PUT", putUrl, requestBody)
@@ -497,19 +497,19 @@ func sendObjectStoreRequest(plan *ObjectStoreResourceModel, r *ObjectStoreResour
 
 // Will detect if router count has changed and produce a diff so that next terraform apply
 // will update the object store with new per-router throttling limits.
-func (r *ObjectStoreResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+func (r *ObjectStoreLegacyResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	// Only run during updates: skip Create (state null), Delete (plan null), or unconfigured provider.
 	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() || r.httpClient == nil {
 		return
 	}
 
-	var state ObjectStoreResourceModel
+	var state ObjectStoreLegacyResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	var plan ObjectStoreResourceModel
+	var plan ObjectStoreLegacyResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -549,8 +549,8 @@ func (r *ObjectStoreResource) ModifyPlan(ctx context.Context, req resource.Modif
 	resp.Diagnostics.Append(resp.Plan.Set(ctx, &plan)...)
 }
 
-func (r *ObjectStoreResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan ObjectStoreResourceModel
+func (r *ObjectStoreLegacyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan ObjectStoreLegacyResourceModel
 
 	// Retrieve values from the plan
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -559,7 +559,7 @@ func (r *ObjectStoreResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	validationErr := validateObjectStorePlan(&plan)
+	validationErr := validateObjectStoreLegacyPlan(&plan)
 	if validationErr != nil {
 		resp.Diagnostics.AddAttributeError(validationErr.AttributePath, validationErr.Summary, validationErr.Detail)
 		return
@@ -598,8 +598,8 @@ func (r *ObjectStoreResource) Create(ctx context.Context, req resource.CreateReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *ObjectStoreResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state ObjectStoreResourceModel
+func (r *ObjectStoreLegacyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state ObjectStoreLegacyResourceModel
 
 	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
@@ -631,8 +631,8 @@ func (r *ObjectStoreResource) Delete(ctx context.Context, req resource.DeleteReq
 	}
 }
 
-func (r *ObjectStoreResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var state ObjectStoreResourceModel
+func (r *ObjectStoreLegacyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state ObjectStoreLegacyResourceModel
 
 	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
@@ -643,7 +643,7 @@ func (r *ObjectStoreResource) Read(ctx context.Context, req resource.ReadRequest
 
 	// Find object store
 	client := *r.httpClient
-	foundObjectStore, err := describeObjectStore(client, state.Name.ValueString(), r.httpEndpoint, r.httpAuthToken)
+	foundObjectStore, err := describeObjectStoreLegacy(client, state.Name.ValueString(), r.httpEndpoint, r.httpAuthToken)
 	if foundObjectStore == nil && err == nil {
 		// Object store not found, remove from state
 		resp.Diagnostics.AddWarning("Object Store Not Found", fmt.Sprintf("The object store with name \"%s\" was not found. It may have been deleted outside of Terraform. Removing from state.", state.Name.ValueString()))
@@ -663,14 +663,14 @@ func (r *ObjectStoreResource) Read(ctx context.Context, req resource.ReadRequest
 	state.S3IamRoleArn = types.StringValue(foundObjectStore.StorageConfig.S3.IamRoleArn)
 	state.ValkeyClusterName = types.StringValue(foundObjectStore.CacheConfig.ValkeyCluster.ClusterName)
 	if foundObjectStore.AccessLoggingConfig != nil && foundObjectStore.AccessLoggingConfig.Cloudwatch != nil {
-		state.AccessLoggingConfig = &AccessLoggingConfig{
+		state.AccessLoggingConfig = &ObjectStoreLegacyAccessLoggingConfig{
 			LogGroupName: types.StringValue(foundObjectStore.AccessLoggingConfig.Cloudwatch.LogGroupName),
 			IamRoleArn:   types.StringValue(foundObjectStore.AccessLoggingConfig.Cloudwatch.IamRoleArn),
 			Region:       types.StringValue(foundObjectStore.AccessLoggingConfig.Cloudwatch.Region),
 		}
 	}
 	if foundObjectStore.MetricsConfig != nil && foundObjectStore.MetricsConfig.Cloudwatch != nil {
-		state.MetricsConfig = &MetricsConfig{
+		state.MetricsConfig = &ObjectStoreLegacyMetricsConfig{
 			IamRoleArn: types.StringValue(foundObjectStore.MetricsConfig.Cloudwatch.IamRoleArn),
 			Region:     types.StringValue(foundObjectStore.MetricsConfig.Cloudwatch.Region),
 		}
@@ -692,7 +692,7 @@ func (r *ObjectStoreResource) Read(ctx context.Context, req resource.ReadRequest
 		}
 
 		if foundObjectStore.ThrottlingLimits != nil {
-			perRouter := ThrottlingLimitsConfig{
+			perRouter := ObjectStoreLegacyThrottlingLimitsConfig{
 				ReadOperationsPerSecond:  types.Int64Null(),
 				WriteOperationsPerSecond: types.Int64Null(),
 				ReadBytesPerSecond:       types.Int64Null(),
@@ -734,8 +734,8 @@ func (r *ObjectStoreResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 }
 
-func (r *ObjectStoreResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan ObjectStoreResourceModel
+func (r *ObjectStoreLegacyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan ObjectStoreLegacyResourceModel
 
 	// Retrieve values from the plan
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -744,7 +744,7 @@ func (r *ObjectStoreResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	validationErr := validateObjectStorePlan(&plan)
+	validationErr := validateObjectStoreLegacyPlan(&plan)
 	if validationErr != nil {
 		resp.Diagnostics.AddAttributeError(validationErr.AttributePath, validationErr.Summary, validationErr.Detail)
 		return
@@ -782,17 +782,17 @@ func (r *ObjectStoreResource) Update(ctx context.Context, req resource.UpdateReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *ObjectStoreResource) applyObjectStoreWithRetry(ctx context.Context, plan *ObjectStoreResourceModel, perRouterLimits *ThrottlingLimitsConfig) error {
+func (r *ObjectStoreLegacyResource) applyObjectStoreWithRetry(ctx context.Context, plan *ObjectStoreLegacyResourceModel, perRouterLimits *ObjectStoreLegacyThrottlingLimitsConfig) error {
 	ticker := time.NewTicker(10 * time.Second)
 	defer ticker.Stop()
 	attempt := 0
 	var lastErr error
 	for attempt < 4 {
-		requestBody, err := marshalObjectStoreRequest(plan, perRouterLimits)
+		requestBody, err := marshalObjectStoreLegacyRequest(plan, perRouterLimits)
 		if err != nil {
 			return fmt.Errorf("unable to marshal object store request to JSON: %w", err)
 		}
-		if err = sendObjectStoreRequest(plan, r, requestBody); err != nil {
+		if err = sendObjectStoreLegacyRequest(plan, r, requestBody); err != nil {
 			lastErr = err
 		} else {
 			return nil
@@ -807,37 +807,37 @@ func (r *ObjectStoreResource) applyObjectStoreWithRetry(ctx context.Context, pla
 	return lastErr
 }
 
-func (r *ObjectStoreResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *ObjectStoreLegacyResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("name"), req, resp)
 }
 
-type ObjectStoreCloudwatchMetricsConfig struct {
+type ObjectStoreLegacyCloudwatchMetricsConfigData struct {
 	IamRoleArn string `json:"iam_role_arn"`
 	Region     string `json:"region"`
 }
 
-type ObjectStoreMetricsConfig struct {
-	Cloudwatch *ObjectStoreCloudwatchMetricsConfig `json:"cloudwatch,omitempty"`
+type ObjectStoreLegacyMetricsConfigData struct {
+	Cloudwatch *ObjectStoreLegacyCloudwatchMetricsConfigData `json:"cloudwatch,omitempty"`
 }
 
-type ObjectStoreCloudwatchAccessLoggingConfig struct {
+type ObjectStoreLegacyCloudwatchAccessLoggingConfigData struct {
 	LogGroupName string `json:"log_group_name"`
 	IamRoleArn   string `json:"iam_role_arn"`
 	Region       string `json:"region"`
 }
 
-type ObjectStoreAccessLoggingConfig struct {
-	Cloudwatch *ObjectStoreCloudwatchAccessLoggingConfig `json:"cloudwatch,omitempty"`
+type ObjectStoreLegacyAccessLoggingConfigData struct {
+	Cloudwatch *ObjectStoreLegacyCloudwatchAccessLoggingConfigData `json:"cloudwatch,omitempty"`
 }
 
-type ObjectStoreThrottlingLimits struct {
+type ObjectStoreLegacyThrottlingLimitsData struct {
 	ReadOperationsPerSecond  *int64 `json:"read_operations_per_second,omitempty"`
 	WriteOperationsPerSecond *int64 `json:"write_operations_per_second,omitempty"`
 	ReadBytesPerSecond       *int64 `json:"read_bytes_per_second,omitempty"`
 	WriteBytesPerSecond      *int64 `json:"write_bytes_per_second,omitempty"`
 }
 
-type ObjectStoreData struct {
+type ObjectStoreLegacyData struct {
 	Name          string `json:"name"`
 	StorageConfig struct {
 		S3 struct {
@@ -851,9 +851,9 @@ type ObjectStoreData struct {
 			ClusterName string `json:"cluster_name"`
 		} `json:"valkey_cluster"`
 	} `json:"cache_config"`
-	AccessLoggingConfig *ObjectStoreAccessLoggingConfig `json:"access_logging_config,omitempty"`
-	MetricsConfig       *ObjectStoreMetricsConfig       `json:"metrics_config,omitempty"`
-	ThrottlingLimits    *ObjectStoreThrottlingLimits    `json:"object_store_limits,omitempty"`
+	AccessLoggingConfig *ObjectStoreLegacyAccessLoggingConfigData `json:"access_logging_config,omitempty"`
+	MetricsConfig       *ObjectStoreLegacyMetricsConfigData       `json:"metrics_config,omitempty"`
+	ThrottlingLimits    *ObjectStoreLegacyThrottlingLimitsData    `json:"object_store_limits,omitempty"`
 }
 
 func fetchRouterCount(client http.Client, httpEndpoint string, httpAuthToken string) (int64, error) {
@@ -891,7 +891,7 @@ func fetchRouterCount(client http.Client, httpEndpoint string, httpAuthToken str
 	return count, nil
 }
 
-func describeObjectStore(client http.Client, name string, httpEndpoint string, httpAuthToken string) (*ObjectStoreData, error) {
+func describeObjectStoreLegacy(client http.Client, name string, httpEndpoint string, httpAuthToken string) (*ObjectStoreLegacyData, error) {
 	getRequest, err := http.NewRequest("GET", fmt.Sprintf("%s/objectstore/%s", httpEndpoint, name), nil)
 	if err != nil {
 		return nil, err
@@ -917,7 +917,7 @@ func describeObjectStore(client http.Client, name string, httpEndpoint string, h
 		return nil, fmt.Errorf("error reading response body: %v", err)
 	}
 
-	var objectStore ObjectStoreData
+	var objectStore ObjectStoreLegacyData
 	err = json.Unmarshal(bodyBytes, &objectStore)
 	if err != nil {
 		return nil, fmt.Errorf("error unmarshalling JSON: %v", err)

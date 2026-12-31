@@ -145,37 +145,37 @@ func (r *ValkeyClusterResource) Schema(ctx context.Context, req resource.SchemaR
 	}
 }
 
-func validateCreateValkeyClusterTerraformPlan(plan *ValkeyClusterResourceModel) *AttributeError {
+func validateCreateValkeyClusterTerraformPlan(plan *ValkeyClusterResourceModel) *ObjectStoreLegacyAttributeError {
 	if plan.ClusterName.IsNull() || plan.ClusterName.IsUnknown() || plan.ClusterName.ValueString() == "" {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("cluster_name"),
 			Summary:       "Missing required value",
 			Detail:        "The Valkey Cluster name is required.",
 		}
 	}
 	if plan.NodeInstanceType.IsNull() || plan.NodeInstanceType.IsUnknown() || plan.NodeInstanceType.ValueString() == "" {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("node_instance_type"),
 			Summary:       "Missing required value",
 			Detail:        "The node instance type is required.",
 		}
 	}
 	if plan.ShardCount.IsNull() || plan.ShardCount.IsUnknown() || plan.ShardCount.ValueInt64() <= 0 {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("shard_count"),
 			Summary:       "Invalid value",
 			Detail:        "Shard count must be a positive integer.",
 		}
 	}
 	if plan.ReplicationFactor.IsNull() || plan.ReplicationFactor.IsUnknown() || plan.ReplicationFactor.ValueInt64() < 0 {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("replication_factor"),
 			Summary:       "Invalid value",
 			Detail:        "Replication factor must be a non-negative integer.",
 		}
 	}
 	if plan.EnforceShardMultiAz.IsNull() || plan.EnforceShardMultiAz.IsUnknown() {
-		return &AttributeError{
+		return &ObjectStoreLegacyAttributeError{
 			AttributePath: path.Root("enforce_shard_multi_az"),
 			Summary:       "Missing required value",
 			Detail:        "The enforce_shard_multi_az boolean value is required.",
@@ -185,7 +185,7 @@ func validateCreateValkeyClusterTerraformPlan(plan *ValkeyClusterResourceModel) 
 	// matches replication_factor, and that shard indexes are non-negative. Return any validation errors in the response diagnostics.
 	if plan.ShardPlacements != nil {
 		if len(plan.ShardPlacements) != int(plan.ShardCount.ValueInt64()) {
-			return &AttributeError{
+			return &ObjectStoreLegacyAttributeError{
 				AttributePath: path.Root("shard_placements"),
 				Summary:       "Invalid shard placements",
 				Detail:        fmt.Sprintf("Number of shard placements must match shard count (%d).", plan.ShardCount.ValueInt64()),
@@ -194,14 +194,14 @@ func validateCreateValkeyClusterTerraformPlan(plan *ValkeyClusterResourceModel) 
 
 		for i, sp := range plan.ShardPlacements {
 			if sp.Index.IsNull() || sp.Index.IsUnknown() || sp.Index.ValueInt64() < 0 {
-				return &AttributeError{
+				return &ObjectStoreLegacyAttributeError{
 					AttributePath: path.Root("shard_placements").AtListIndex(i).AtName("index"),
 					Summary:       "Invalid value",
 					Detail:        "Shard index must be a non-negative integer.",
 				}
 			}
 			if len(sp.ReplicaAvailabilityZones) != int(plan.ReplicationFactor.ValueInt64()) {
-				return &AttributeError{
+				return &ObjectStoreLegacyAttributeError{
 					AttributePath: path.Root("shard_placements").AtListIndex(i).AtName("replica_availability_zones"),
 					Summary:       "Invalid value",
 					Detail:        fmt.Sprintf("Number of replica availability zones must match replication factor (%d).", plan.ReplicationFactor.ValueInt64()),
