@@ -454,7 +454,7 @@ resource "momento_capacity_pool" "test" {
   provisioning = {
     flex = {
       capacity = {
-        max_gib = 16,
+        max_gib = 20,
         min_gib = 3
       },
       replication = {
@@ -481,7 +481,7 @@ resource "momento_capacity_pool" "test" {
   provisioning = {
     flex = {
       capacity = {
-        max_gib = 16,
+        max_gib = 20,
         min_gib = 3
       },
       replication = {
