@@ -64,7 +64,7 @@ type FlexProvisioningModel struct {
 	Zones          []types.String         `tfsdk:"zones"`
 }
 
-type ClusterProvisioningModel struct {
+type CapacityPoolClusterProvisioningModel struct {
 	InstanceType     types.String   `tfsdk:"instance_type"`
 	ShardCount       types.Int32    `tfsdk:"shard_count"`
 	ReplicasPerShard types.Int32    `tfsdk:"replicas_per_shard"`
@@ -72,8 +72,8 @@ type ClusterProvisioningModel struct {
 }
 
 type CapacityPoolProvisioningModel struct {
-	Flex    *FlexProvisioningModel    `tfsdk:"flex"`
-	Cluster *ClusterProvisioningModel `tfsdk:"cluster"`
+	Flex    *FlexProvisioningModel                `tfsdk:"flex"`
+	Cluster *CapacityPoolClusterProvisioningModel `tfsdk:"cluster"`
 }
 
 type CloudWatchMetricsConfigModel struct {
@@ -295,7 +295,7 @@ type FlexProvisioningData struct {
 	Zones       []string              `json:"zones"`
 }
 
-type ClusterProvisioningData struct {
+type CapacityPoolClusterProvisioningData struct {
 	InstanceType     string   `json:"instance_type"`
 	ShardCount       uint32   `json:"shard_count"`
 	ReplicasPerShard uint32   `json:"replicas_per_shard"`
@@ -303,8 +303,8 @@ type ClusterProvisioningData struct {
 }
 
 type CapacityPoolProvisioningData struct {
-	Flex    *FlexProvisioningData    `json:"managed"`  // Must match flexApiFieldKey
-	Cluster *ClusterProvisioningData `json:"explicit"` // Must match clusterApiFieldKey
+	Flex    *FlexProvisioningData                `json:"managed"`  // Must match flexApiFieldKey
+	Cluster *CapacityPoolClusterProvisioningData `json:"explicit"` // Must match clusterApiFieldKey
 }
 
 type CloudWatchMetricsConfigData struct {
@@ -357,7 +357,7 @@ type CapacityPoolData struct {
 	Status        string                       `json:"status"`
 }
 
-func buildProvisioningRequest(provisioning CapacityPoolProvisioningModel, family any) any {
+func buildCapacityPoolProvisioningRequest(provisioning CapacityPoolProvisioningModel, family any) any {
 	var rawZones []types.String
 	if provisioning.Flex != nil {
 		rawZones = provisioning.Flex.Zones
@@ -459,7 +459,7 @@ func (r *CapacityPoolResource) Create(ctx context.Context, req resource.CreateRe
 		family = plan.Provisioning.Flex.Family.ValueString()
 	}
 	requestMap := map[string]any{
-		"provisioning":   buildProvisioningRequest(plan.Provisioning, family),
+		"provisioning":   buildCapacityPoolProvisioningRequest(plan.Provisioning, family),
 		"metrics_config": buildMetricsConfigRequest(plan.MetricsConfig),
 	}
 
@@ -606,7 +606,7 @@ func (r *CapacityPoolResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 	if foundPool == nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read CapacityPool, name \"%s\" not found", state.Name.ValueString()))
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read Capacity Pool, name \"%s\" not found", state.Name.ValueString()))
 		return
 	}
 
@@ -646,7 +646,7 @@ func (r *CapacityPoolResource) Read(ctx context.Context, req resource.ReadReques
 		// (Pools are identified by name, so there's no other way to know if it's really "our" pool)
 		state.Provisioning.Cluster = nil
 	} else if c := foundPool.Provisioning.Cluster; c != nil {
-		state.Provisioning.Cluster = &ClusterProvisioningModel{
+		state.Provisioning.Cluster = &CapacityPoolClusterProvisioningModel{
 			InstanceType:     types.StringValue(c.InstanceType),
 			ShardCount:       types.Int32Value(int32(c.ShardCount)),
 			ReplicasPerShard: types.Int32Value(int32(c.ReplicasPerShard)),
@@ -662,7 +662,7 @@ func (r *CapacityPoolResource) Read(ctx context.Context, req resource.ReadReques
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-const poolUpdateTip = "Instead, please create a new Pool, recreate your Databases and data, and destroy the old Pool when you're ready."
+const capacityPoolUpdateTip = "Instead, please create a new Pool, recreate your Databases and data, and destroy the old Pool when you're ready."
 
 // completeMetricsConfig sets missing values in the plan's metrics_config,
 // in order to more clearly show changes.
@@ -735,7 +735,7 @@ func (r *CapacityPoolResource) ModifyPlan(ctx context.Context, req resource.Modi
 				"Capacity Pool Cannot Be Renamed",
 				fmt.Sprintf(
 					"Capacity Pool resource does not support renaming, so applying this plan will fail for Pool %s. %s",
-					state.Name.ValueString(), poolUpdateTip))
+					state.Name.ValueString(), capacityPoolUpdateTip))
 		}
 
 		if (plan.Provisioning.Flex != nil && state.Provisioning.Flex == nil) || (plan.Provisioning.Cluster != nil && state.Provisioning.Cluster == nil) {
@@ -743,7 +743,7 @@ func (r *CapacityPoolResource) ModifyPlan(ctx context.Context, req resource.Modi
 				"Capacity Pool Mode Cannot Be Changed",
 				fmt.Sprintf(
 					"Capacity Pool resource does not support changing its provisioning mode, so applying this plan will fail for Pool %s. %s",
-					state.Name.ValueString(), poolUpdateTip))
+					state.Name.ValueString(), capacityPoolUpdateTip))
 		}
 
 		if plan.Provisioning.Flex != nil && state.Provisioning.Flex != nil {
@@ -773,13 +773,13 @@ func (r *CapacityPoolResource) Update(ctx context.Context, req resource.UpdateRe
 	if !plan.Name.Equal(state.Name) {
 		resp.Diagnostics.AddError(
 			"Capacity Pool Cannot Be Renamed",
-			fmt.Sprintf("Capacity Pool resource does not support renaming. %s", poolUpdateTip))
+			fmt.Sprintf("Capacity Pool resource does not support renaming. %s", capacityPoolUpdateTip))
 		return
 	}
 	if (plan.Provisioning.Flex != nil && state.Provisioning.Flex == nil) || (plan.Provisioning.Cluster != nil && state.Provisioning.Cluster == nil) {
 		resp.Diagnostics.AddError(
 			"Capacity Pool Mode Cannot Be Changed",
-			fmt.Sprintf("Capacity Pool resource does not support changing its provisioning mode. %s", poolUpdateTip))
+			fmt.Sprintf("Capacity Pool resource does not support changing its provisioning mode. %s", capacityPoolUpdateTip))
 		return
 	}
 
@@ -802,7 +802,7 @@ func (r *CapacityPoolResource) Update(ctx context.Context, req resource.UpdateRe
 		}
 	}
 	requestMap := map[string]any{
-		"provisioning":   buildProvisioningRequest(plan.Provisioning, family),
+		"provisioning":   buildCapacityPoolProvisioningRequest(plan.Provisioning, family),
 		"metrics_config": buildMetricsConfigRequest(plan.MetricsConfig),
 	}
 

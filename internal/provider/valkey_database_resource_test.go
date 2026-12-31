@@ -156,7 +156,7 @@ func resourceName(name string) string {
 	return "test_" + strings.ReplaceAll(name, "-", "_")
 }
 
-func poolsAsString(poolNames []string) string {
+func capacityPoolsAsString(poolNames []string) string {
 	var pools strings.Builder
 	for _, poolName := range poolNames {
 		fmt.Fprintf(&pools, `
@@ -189,7 +189,7 @@ resource "momento_valkey_database" "test" {
 }
 
 %[3]s
-`, databaseName, resourceName(poolNameForDatabase), poolsAsString(poolNames))
+`, databaseName, resourceName(poolNameForDatabase), capacityPoolsAsString(poolNames))
 }
 
 func testAccValkeyDatabaseConfigWithMetrics(
@@ -213,7 +213,7 @@ resource "momento_valkey_database" "test" {
 }
 
 %[3]s
-`, databaseName, resourceName(poolNameForDatabase), poolsAsString(poolNames), metricsIamRole, regionString)
+`, databaseName, resourceName(poolNameForDatabase), capacityPoolsAsString(poolNames), metricsIamRole, regionString)
 }
 
 func testAccValkeyDatabaseConfigWithMetricsBool(databaseName string, poolNameForDatabase string, poolNames []string, boolFieldName string) string {
@@ -227,5 +227,5 @@ resource "momento_valkey_database" "test" {
 }
 
 %[3]s
-`, databaseName, resourceName(poolNameForDatabase), poolsAsString(poolNames), boolFieldName)
+`, databaseName, resourceName(poolNameForDatabase), capacityPoolsAsString(poolNames), boolFieldName)
 }
